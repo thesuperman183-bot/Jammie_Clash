@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 
 export interface GuestPlayerRecord {
   id: string;
@@ -51,12 +51,13 @@ const USE_SUPABASE = Boolean(
 
 let sqliteDb: DatabaseSync | null = null;
 
-function getSqliteDb(): DatabaseSync {
+async function getSqliteDb(): Promise<DatabaseSync> {
   if (sqliteDb) return sqliteDb;
+  const { DatabaseSync: SqliteDatabaseSync } = await import('node:sqlite');
   const dataDir = path.resolve(process.cwd(), 'data');
   fs.mkdirSync(dataDir, { recursive: true });
   const dbPath = path.join(dataDir, 'jammie.db');
-  const db = new DatabaseSync(dbPath);
+  const db = new SqliteDatabaseSync(dbPath);
   db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS players (
@@ -142,7 +143,7 @@ export async function getWaitlistCount(): Promise<number> {
     return parseContentRangeTotal(getRes.headers.get('content-range'));
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   const row = db.prepare('SELECT COUNT(DISTINCT email) AS count FROM waitlist').get() as {
     count: number;
   };
@@ -231,7 +232,7 @@ export async function registerWaitlist(params: {
     };
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   let alreadyRegistered = false;
   try {
     db.prepare(
@@ -293,7 +294,7 @@ export async function createGuestPlayer(nickname: string): Promise<GuestPlayerRe
     return player;
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   db.prepare('INSERT INTO players (id, nickname, created_at) VALUES (?, ?, ?)').run(
     player.id,
     player.nickname,
@@ -328,7 +329,7 @@ export async function saveGameResult(record: GameResultRecord): Promise<GameResu
     return record;
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   db.prepare(
     `INSERT INTO results (
       id, player_id, player_name, total_score, level_reached, highest_completed_level,
@@ -377,7 +378,7 @@ export async function getGameResultById(id: string): Promise<GameResultRecord | 
     };
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   const r = db.prepare('SELECT * FROM results WHERE id = ? LIMIT 1').get(id) as
     | Record<string, unknown>
     | undefined;
@@ -418,7 +419,7 @@ export async function createChallengeRecord(challenge: ChallengeRecord): Promise
     return challenge;
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   db.prepare(
     'INSERT INTO challenges (id, challenger_name, target_score, founder_id, rarity, created_at) VALUES (?, ?, ?, ?, ?, ?)'
   ).run(
@@ -452,7 +453,7 @@ export async function getChallengeById(id: string): Promise<ChallengeRecord | nu
     };
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   const c = db.prepare('SELECT * FROM challenges WHERE id = ? LIMIT 1').get(id) as
     | Record<string, unknown>
     | undefined;
@@ -485,7 +486,7 @@ export async function getTopLeaderboard(limit = 15) {
     }));
   }
 
-  const db = getSqliteDb();
+  const db = await getSqliteDb();
   const rows = db
     .prepare(
       'SELECT id, player_name, total_score, rarity, villains_defeated, created_at FROM results ORDER BY total_score DESC LIMIT ?'

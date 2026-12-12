@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Fredoka', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-body);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.jammie-text-outline {
+  text-shadow:
+    0 3px 0 #7C101E,
+    -2px -2px 0 #7C101E,
+    2px -2px 0 #7C101E,
+    -2px 2px 0 #7C101E,
+    2px 2px 0 #7C101E,
+    0 6px 12px rgba(70, 6, 15, 0.45);
+}
+
+.jammie-wordmark-outline {
+  text-shadow:
+    0 4px 0 #7C101E,
+    -3px -3px 0 #7C101E,
+    3px -3px 0 #7C101E,
+    -3px 3px 0 #7C101E,
+    3px 3px 0 #7C101E,
+    0 8px 18px rgba(70, 6, 15, 0.5);
+}
+
+.jammie-btn-cream {
+  background: linear-gradient(180deg, #FFFDF9 0%, #FFE8DC 100%);
+  border: 3px solid #7C101E;
+  box-shadow: 0 5px 0 #7C101E, 0 10px 20px rgba(70, 6, 15, 0.35);
+  color: #7C101E;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.jammie-btn-cream:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #7C101E, 0 4px 10px rgba(70, 6, 15, 0.3);
+}
+
+.jammie-btn-red {
+  background: linear-gradient(180deg, #FF5163 0%, #D92338 100%);
+  border: 3px solid #7C101E;
+  box-shadow: 0 5px 0 #7C101E, 0 10px 20px rgba(70, 6, 15, 0.35);
+  color: #FFFDF9;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.jammie-btn-red:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #7C101E, 0 4px 10px rgba(70, 6, 15, 0.3);
+}
+
+.jammie-sunburst {
+  background-image: repeating-conic-gradient(
+    from 0deg at 50% 42%,
+    rgba(255, 255, 255, 0.08) 0deg 12deg,
+    transparent 12deg 24deg
+  );
+}
+
+/* Prevent accidental zoom/selection on mobile fighting controls */
+.touch-game-zone {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-6px) rotate(1.5deg); }
+}
+
+.animate-card-float {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-card-float {
+    animation: none;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Let's Jam — Jammie Fighting Arena",
+  "description": "An interactive 5-level arcade fighting game for Jammie.ai featuring iconic tech founders, unique special moves, Jammie's Jam Jar transitions, and shareable Power Cards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

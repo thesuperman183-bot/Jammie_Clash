@@ -137,6 +137,57 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+const WAITLIST_APPS_SCRIPT_URL =
+  'https://script.google.com/macros/s/AKfycbzYacKv8tyvw2oLkq2He8gRPH66q-HPjGgscWQMUwRQckpsxPWOJNWVKjkFdvywYtsJOA/exec';
+
+function fetchWaitlistCountJsonp(timeoutMs = 10000): Promise<WaitlistCountResponseDTO> {
+  return new Promise((resolve, reject) => {
+    const callbackName = `__jammieWaitlistCb_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    const script = document.createElement('script');
+    let settled = false;
+
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      delete (window as unknown as Record<string, unknown>)[callbackName];
+      script.remove();
+    };
+
+    const timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('Waitlist count request timed out.'));
+    }, timeoutMs);
+
+    (window as unknown as Record<string, unknown>)[callbackName] = (data: unknown) => {
+      cleanup();
+      if (
+        data &&
+        typeof data === 'object' &&
+        'count' in data &&
+        typeof (data as { count: unknown }).count === 'number'
+      ) {
+        const d = data as { success?: boolean; ok?: boolean; count: number };
+        resolve({
+          success: d.success ?? d.ok ?? true,
+          count: d.count,
+        });
+      } else {
+        reject(new Error('Invalid waitlist count response.'));
+      }
+    };
+
+    script.src = `${WAITLIST_APPS_SCRIPT_URL}?callback=${encodeURIComponent(callbackName)}`;
+    script.async = true;
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Failed to load waitlist count.'));
+    };
+
+    document.head.appendChild(script);
+  });
+}
+
 export const gameApi = {
   async ensureGuestPlayer(nickname?: string): Promise<GuestPlayerDTO> {
     try {
@@ -267,17 +318,59 @@ export const gameApi = {
     score?: number;
     rarity?: CardRarity;
   }): Promise<WaitlistResponseDTO> {
-    return await requestJson<WaitlistResponseDTO>('/waitlist', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    let beforeCount: number | null = null;
+    try {
+      const before = await fetchWaitlistCountJsonp();
+      beforeCount = before.count;
+    } catch {
+      // Proceed even if initial count fetch fails; we will still poll after POST.
+    }
+
+    try {
+      // Use no-cors + text/plain so the browser sends the POST without preflight or
+      // failing on the Apps Script 302 -> script.googleusercontent.com redirect.
+      await fetch(WAITLIST_APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+        },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      throw new Error('Network error: unable to reach waitlist server. Please try again.');
+    }
+
+    // Poll the JSONP count endpoint to check if the registration incremented the count.
+    let afterCount: number | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await new Promise((resolve) => window.setTimeout(resolve, 900));
+      try {
+        const res = await fetchWaitlistCountJsonp();
+        afterCount = res.count;
+        if (beforeCount !== null && afterCount > beforeCount) {
+          return {
+            ok: true,
+            message: "Welcome to Jammie! You're officially on the waitlist.",
+            alreadyRegistered: false,
+            count: afterCount,
+          };
+        }
+      } catch {
+        // Continue polling on transient error
+      }
+    }
+
+    return {
+      ok: false,
+      message:
+        'Could not confirm registration because the waitlist count did not increase. If you already registered, you are on the list; otherwise please try again.',
+      count: afterCount ?? beforeCount ?? undefined,
+    };
   },
 
   async getWaitlistCount(): Promise<WaitlistCountResponseDTO> {
-    return await requestJson<WaitlistCountResponseDTO>('/waitlist/count', {
-      method: 'GET',
-      cache: 'no-store',
-    });
+    return await fetchWaitlistCountJsonp();
   },
 
   async getLeaderboard(): Promise<LeaderboardEntryDTO[]> {

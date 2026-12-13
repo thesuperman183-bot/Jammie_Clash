@@ -78,52 +78,59 @@ export const StartScreen: React.FC<StartScreenProps> = ({ snapshot }) => {
   };
 
   return (
-    <div className="relative w-full h-full flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#FF3D54] via-[#FF5468] to-[#D92338] jammie-sunburst select-none">
-      {/* Subtle Colosseum Backdrop Artwork from Uploaded Splash Screen */}
-      <img
-        src="/assets/aistudio/Jammie__Legendary_Victory_Splash_Screen_33af1fca.png"
-        alt="Jammie Founders Arena"
-        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
-      />
+    <div className="relative w-full h-full flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#FF3D54] via-[#E82C44] to-[#CE1C32] jammie-sunburst select-none">
+      {/* Upper Poster Artwork cropped strictly above the baked-in static button (1200/1672 = 71.7%) */}
+      <div className="relative w-full flex-1 min-h-0 flex flex-col items-center justify-start overflow-hidden">
+        <div className="relative w-full aspect-[941/1200] max-h-full overflow-hidden shrink-0">
+          <img
+            src="/assets/aistudio/Jammie__Legendary_Victory_Splash_Screen_33af1fca.png"
+            alt="Jammie Founders Arena"
+            className="w-full h-auto block pointer-events-none select-none"
+          />
 
-      {/* Top Interactive Controls matching exact positions in uploaded splash design */}
-      <div className="relative z-20 flex items-center justify-between px-4 pt-4">
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playClick();
-            setShowSettings(true);
-          }}
-          aria-label="Game Settings"
-          className="w-11 h-11 rounded-full bg-[#FFF5E6] border-[3px] border-[#7C101E] shadow-[0_4px_0_#7C101E] flex items-center justify-center text-[#7C101E] hover:scale-105 active:translate-y-0.5 transition-transform"
-        >
-          <Settings className="w-5 h-5" />
-        </button>
+          {/* Top Interactive Controls aligned directly over the poster corner icons */}
+          <div className="absolute top-0 inset-x-0 z-20 flex items-start justify-between px-[3.6%] pt-[2.6%]">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setShowSettings(true);
+              }}
+              aria-label="Game Settings"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FFF5E6] border-[3px] border-[#7C101E] shadow-[0_3px_0_#7C101E] flex items-center justify-center text-[#7C101E] hover:scale-105 active:translate-y-0.5 transition-transform cursor-pointer"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
 
-        {snapshot.challenge && (
-          <div className="mx-2 px-3 py-1.5 rounded-2xl bg-[#7C101E]/95 border-2 border-[#FFE066] shadow-lg text-center max-w-[215px]">
-            <div className="text-[10px] font-bold text-[#FFE066] truncate">
-              Challenge from {snapshot.challenge.challengerName}
-            </div>
-            <div className="text-xs font-display font-bold text-[#FFF6EC] font-mono-num">
-              Beat {snapshot.challenge.targetScore.toLocaleString()} pts
-            </div>
+            {snapshot.challenge && (
+              <div className="mx-2 px-3 py-1.5 rounded-2xl bg-[#7C101E]/95 border-2 border-[#FFE066] shadow-lg text-center max-w-[215px]">
+                <div className="text-[10px] font-bold text-[#FFE066] truncate">
+                  Challenge from {snapshot.challenge.challengerName}
+                </div>
+                <div className="text-xs font-display font-bold text-[#FFF6EC] font-mono-num">
+                  Beat {snapshot.challenge.targetScore.toLocaleString()} pts
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={openLeaderboard}
+              aria-label="Top Scores Leaderboard"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FFF5E6] border-[3px] border-[#7C101E] shadow-[0_3px_0_#7C101E] flex items-center justify-center text-[#7C101E] hover:scale-105 active:translate-y-0.5 transition-transform cursor-pointer"
+            >
+              <Trophy className="w-5 h-5" />
+            </button>
           </div>
-        )}
 
-        <button
-          type="button"
-          onClick={openLeaderboard}
-          aria-label="Top Scores Leaderboard"
-          className="w-11 h-11 rounded-full bg-[#FFF5E6] border-[3px] border-[#7C101E] shadow-[0_4px_0_#7C101E] flex items-center justify-center text-[#7C101E] hover:scale-105 active:translate-y-0.5 transition-transform"
-        >
-          <Trophy className="w-5 h-5" />
-        </button>
+          {/* Soft bottom gradient blending the poster clouds smoothly into the CTA footer */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#E82C44] via-[#E82C44]/75 to-transparent" />
+        </div>
       </div>
 
-      {/* Bottom Interactive CTA + Live Waitlist Count + Footer */}
-      <div className="relative z-20 mt-auto px-5 pb-6 flex flex-col items-center">
-        <p className="mb-2.5 text-xs font-extrabold text-[#FFF6EC] drop-shadow-[0_2px_4px_rgba(60,5,12,0.75)] tracking-wide">
+      {/* Bottom Interactive CTA + Live Waitlist Count + Feature Strip */}
+      <div className="relative z-20 shrink-0 w-full px-5 pt-2 pb-5 sm:pb-6 flex flex-col items-center bg-gradient-to-b from-[#E82C44] via-[#DF253B] to-[#C91A2F]">
+        <p className="mb-3 min-h-[1rem] text-center text-xs font-extrabold text-[#FFF6EC] drop-shadow-[0_2px_4px_rgba(60,5,12,0.75)] tracking-wide">
           {waitlistCount !== null
             ? waitlistCount === 0
               ? 'Be the first to join the Jammie waitlist'
@@ -138,29 +145,29 @@ export const StartScreen: React.FC<StartScreenProps> = ({ snapshot }) => {
         <button
           type="button"
           onClick={() => gameManager.startNewGame()}
-          className="jammie-btn-cream w-full max-w-[330px] rounded-full py-3.5 px-6 flex items-center justify-center gap-4 group cursor-pointer"
+          className="jammie-btn-cream w-full max-w-[330px] rounded-full py-3 sm:py-3.5 px-6 flex items-center justify-center gap-4 group cursor-pointer"
         >
           <span className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-[#8D1626]">
             Let&apos;s Jam
           </span>
-          <span className="w-11 h-11 rounded-full bg-[#8D1626] flex items-center justify-center text-[#FFF6EC] group-hover:scale-105 transition-transform">
+          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#8D1626] flex items-center justify-center text-[#FFF6EC] group-hover:scale-105 transition-transform shrink-0">
             <Play className="w-5 h-5 fill-current ml-0.5" />
           </span>
         </button>
 
-        {/* 3-Item Feature Strip matching splash design */}
-        <div className="mt-5 w-full max-w-[360px] grid grid-cols-3 items-center text-[#FFF6EC] text-xs font-bold drop-shadow">
-          <div className="flex items-center justify-center gap-1.5 px-1">
-            <Zap className="w-4 h-4 text-[#FFE066] fill-[#FFE066] shrink-0" />
-            <span className="leading-tight">Epic Battles</span>
+        {/* 3-Item Feature Strip */}
+        <div className="mt-4 w-full max-w-[360px] grid grid-cols-3 items-center text-[#FFF6EC] text-[10.5px] sm:text-xs font-bold drop-shadow">
+          <div className="flex items-center justify-center gap-1 sm:gap-1.5 px-1 text-center">
+            <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFE066] fill-[#FFE066] shrink-0" />
+            <span className="leading-tight whitespace-nowrap">Epic Battles</span>
           </div>
-          <div className="flex items-center justify-center gap-1.5 px-1 border-x border-[#FFF6EC]/45">
-            <Crown className="w-4 h-4 text-[#FFE066] fill-[#FFE066] shrink-0" />
-            <span className="leading-tight">Iconic Heroes</span>
+          <div className="flex items-center justify-center gap-1 sm:gap-1.5 px-1 border-x border-[#FFF6EC]/45 text-center">
+            <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFE066] fill-[#FFE066] shrink-0" />
+            <span className="leading-tight whitespace-nowrap">Iconic Heroes</span>
           </div>
-          <div className="flex items-center justify-center gap-1.5 px-1">
-            <Star className="w-4 h-4 text-[#FFE066] fill-[#FFE066] shrink-0" />
-            <span className="leading-tight">Share the Fun</span>
+          <div className="flex items-center justify-center gap-1 sm:gap-1.5 px-1 text-center">
+            <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFE066] fill-[#FFE066] shrink-0" />
+            <span className="leading-tight whitespace-nowrap">Share the Fun</span>
           </div>
         </div>
       </div>

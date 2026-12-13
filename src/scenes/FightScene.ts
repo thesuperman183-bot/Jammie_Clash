@@ -10,6 +10,7 @@ import {
 } from '../game/CharacterRenderer';
 import { gameManager } from '../game/GameManager';
 import { inputController } from '../game/InputController';
+import { RoastDialogueSystem } from '../game/RoastDialogueSystem';
 import { soundEngine } from '../game/SoundEngine';
 
 interface ActiveProjectile {
@@ -85,6 +86,7 @@ export class FightScene extends Phaser.Scene {
   };
 
   private hudSyncAccumulatorMs = 0;
+  private roastSystem!: RoastDialogueSystem;
 
   constructor() {
     super({ key: 'FightScene' });
@@ -100,6 +102,15 @@ export class FightScene extends Phaser.Scene {
     this.specialCharge = 100;
     this.hudSyncAccumulatorMs = 0;
     inputController.reset();
+
+    this.roastSystem?.destroy();
+    this.roastSystem = new RoastDialogueSystem(this, {
+      arenaWidth: ARENA_WIDTH,
+      floorY: FLOOR_Y,
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.roastSystem?.destroy();
+    });
 
     this.drawColosseumArena();
 
@@ -356,13 +367,14 @@ export class FightScene extends Phaser.Scene {
   }
 
   public update(time: number, deltaMs: number): void {
+    const dt = Math.min(0.05, deltaMs / 1000);
+
     if (this.matchEnded) {
       applyFighterPose(this.playerSprite, this.player.pose, time, this.player.facingRight);
       applyFighterPose(this.enemySprite, this.enemy.pose, time, this.enemy.facingRight);
+      this.roastSystem.update(dt);
       return;
     }
-
-    const dt = Math.min(0.05, deltaMs / 1000);
 
     // Countdown 60s timer
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
@@ -413,6 +425,7 @@ export class FightScene extends Phaser.Scene {
     this.enemySprite.shadow.setScale(Math.max(0.45, 1 - (FLOOR_Y - this.enemy.y) / 220));
     this.enemySprite.root.setAlpha(this.enemy.invulnTimerMs > 0 && Math.floor(time / 60) % 2 === 0 ? 0.55 : 1);
     applyFighterPose(this.enemySprite, this.enemy.pose, time, this.enemy.facingRight);
+    this.roastSystem.update(dt);
 
     // Sync React HUD at ~20fps to keep UI super crisp without unnecessary React churn
     this.hudSyncAccumulatorMs += deltaMs;
@@ -832,6 +845,12 @@ export class FightScene extends Phaser.Scene {
       this.cameras.main.shake(isSpecial ? 160 : 90, isSpecial ? 0.012 : 0.006);
       this.spawnImpactRing(defender.x, defender.y - 54, isSpecial ? 0xff4b64 : 0xffe066);
       this.showFloatingCallout(defender.x, defender.y - 108, `-${finalDamage}`, '#FFF6EC');
+
+      const attackerId = defenderIsPlayer
+        ? this.levelConfig.villainId
+        : this.levelConfig.founderId;
+      const attackerState = defenderIsPlayer ? this.enemy : this.player;
+      this.roastSystem.triggerRoast(attackerId, attackerState, this.time.now);
     } else {
       defender.vx = (hitFromLeft ? 1 : -1) * 55;
       soundEngine.playBlock();

@@ -21,17 +21,20 @@ dotenv.config();
 function resolveTrustedUpstreamApiBase(): string | null {
   if (process.env.DISABLE_UPSTREAM_PROXY === '1') return null;
 
-  // Never proxy to self when running directly on Render
+  // Never proxy to self when running directly on Render or when Supabase is configured locally
   const isRender =
     process.env.RENDER === 'true' ||
     Boolean(process.env.RENDER_SERVICE_ID) ||
     Boolean(process.env.RENDER_EXTERNAL_URL);
+  if (getStorageMode() === 'supabase' && !process.env.REMOTE_API_URL) {
+    return null;
+  }
 
   const viteExternal =
     typeof process.env.VITE_API_URL === 'string' && /^https?:\/\//i.test(process.env.VITE_API_URL.trim())
       ? process.env.VITE_API_URL.trim()
       : '';
-  const raw = (process.env.REMOTE_API_URL || viteExternal || 'https://let-s-jam.onrender.com').trim();
+  const raw = (process.env.REMOTE_API_URL || viteExternal).trim();
   if (!raw || raw.startsWith('/')) return null;
 
   try {
@@ -419,6 +422,10 @@ async function createApp() {
       console.error('Leaderboard error:', err);
       res.status(500).json({ error: 'Failed to load leaderboard.' });
     }
+  });
+
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found' });
   });
 
   const httpServer = http.createServer(app);

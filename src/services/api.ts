@@ -1,11 +1,9 @@
 import { CardRarity } from '../data/scoring';
 import { FounderId } from '../data/characters';
 
-const DEFAULT_BACKEND_URL = 'https://let-s-jam.onrender.com';
-
 function resolveApiBase(): string {
-  const configured =
-    (import.meta.env?.VITE_API_URL as string | undefined)?.trim() || DEFAULT_BACKEND_URL;
+  const configured = (import.meta.env?.VITE_API_URL as string | undefined)?.trim();
+  if (!configured) return '/api';
   const trimmed = configured.replace(/\/+$/, '');
   if (!trimmed || trimmed === '/api') return '/api';
   if (/^https?:\/\//i.test(trimmed)) {
@@ -27,15 +25,6 @@ function resolveApiBase(): string {
 }
 
 const API_BASE = resolveApiBase();
-
-function isCrossOriginApiBase(base: string): boolean {
-  if (base.startsWith('/') || typeof window === 'undefined') return false;
-  try {
-    return new URL(base, window.location.origin).origin !== window.location.origin;
-  } catch {
-    return false;
-  }
-}
 
 function generateUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -139,19 +128,7 @@ function normalizeEndpointPath(path: string): string {
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const endpointPath = normalizeEndpointPath(path);
-  const crossOrigin = isCrossOriginApiBase(API_BASE);
-  let res = await executeFetch(
-    crossOrigin ? `/api${endpointPath}` : `${API_BASE}${endpointPath}`,
-    init
-  );
-
-  if (crossOrigin) {
-    const contentType = res.headers.get('content-type') || '';
-    const proxyUnavailable = res.status === 404 || !contentType.includes('application/json');
-    if (proxyUnavailable) {
-      res = await executeFetch(`${API_BASE}${endpointPath}`, init);
-    }
-  }
+  const res = await executeFetch(`${API_BASE}${endpointPath}`, init);
 
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {

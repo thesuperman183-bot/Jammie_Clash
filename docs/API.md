@@ -1,6 +1,6 @@
 # Let's Jam — Backend API Contract
 
-Base path: Same-origin `/api` (which proxies to `REMOTE_API_URL` / `VITE_API_URL` such as `https://let-s-jam.onrender.com/api` server-side to avoid browser CORS blocks, or calls `VITE_API_URL` directly with `/api` normalization when hosted statically).
+Base path: `VITE_API_URL` (defaults to `/api` on same origin, or `https://<your-render-service>.onrender.com/api` when configured).
 
 ## Waitlist
 
